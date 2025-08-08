@@ -1,0 +1,20 @@
+parameter   VOLTAGE_WIDTH   = 8;
+parameter   WEIGHT_WIDTH    = 8;
+parameter   TIME_WIDTH      = 8;
+parameter   STATE_WIDTH     = 16;
+parameter   NEURON_PARAM    = 16;
+parameter   PAD_X           = 1;
+parameter   PAD_Y           = 1;
+parameter   O_F_WIDTH       = 28;
+parameter   I_F_WIDTH       = 28;
+parameter   KX              = 3;
+parameter   KY              = 3;
+parameter   CO              = 1120;
+parameter   NUM_UNITS       = 16;
+//parameter   PAD_X           = 1;
+//parameter   PAD_Y           = 1;
+parameter signed [VOLTAGE_WIDTH-1:0] P_E_L    = -16'sd65 * 256;
+parameter integer FRAC      = 16;
+parameter integer K_LEAK    = 33; 
+parameter O_F   = 28;
+

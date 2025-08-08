@@ -1,0 +1,50 @@
+# Event-driven Convolution SNN Modules
+
+이 프로젝트는 이벤트 드리븐(Event-driven) 3x3 커널 기반 Spiking Neural Network(SNN) 연산을 RTL로 구현한 예제입니다.  
+하나의 스파이크 입력에 대해 커널 연산을 수행하고, 뉴런 상태 업데이트 및 스파이크 발생 여부를 출력합니다.  
+구성은 neuron -> acc_kernel -> co_control 순입니다.
+
+3*3 kernel 및 output channel 1120 개를 통하여,
+하나의 스파이크 신호에 대해 10080의 output을 지원
+
+3*3*1120 = 10080
+
+## 모듈 설명
+
+
+### neuron.v
+- Leaky Integrate-and-Fire(LIF) 뉴런 동작 구현
+- 입력: 가중치, 이전 뉴런 상태, 뉴런 파라미터(임계값, leakage), 현재 시간, 유효 신호
+- 출력: 스파이크 여부, 업데이트된 뉴런 상태, 출력 유효 신호
+- 특징: 발화및 억제 구현,leakage 반영, threshold 비교, 2사이클 파이프라인 처리
+Latency 2 cycle
+Throuput 1 cycle
+
+### acc_kernel.v
+- 단일 채널의 3x3 커널 연산 수행
+- 입력: 3x3 커널 가중치, 좌표, 뉴런 상태/파라미터/시간, 유효 신호
+- 출력: 스파이크 데이터(spike, x, y, time), 뉴런 상태, 출력 유효, 완료 신호
+- 특징: 커널 인덱스 카운터 기반 순차 처리, 시작 시간 캡처, 좌표·시간 2단 지연 후 출력
+
+### co_control.v
+- 16개의 연산유닛(acc_kernel)을 병렬 제어
+- 전체 채널(CO)을 그룹 단위로 처리
+- FSM(S_IDLE → S_LOAD → S_START → S_RUN → S_NEXT) 기반 동작
+- 그룹 인덱스(r_group_idx)로 채널 매핑
+- 각 유닛에 커널 데이터 로드 후 시작 펄스 제공
+
+## 동작 흐름
+1. co_control이 전체 커널 가중치를 그룹 단위로 acc_kernel에 전달
+2. acc_kernel이 각 커널 위치(i, j)에 대해 neuron 연산 수행 
+3. neuron이 leakage와 threshold 비교 후 spike 여부와 다음 상태 계산
+4. 연산 완료 후 spike 데이터와 뉴런 상태 출력
+
+## 테스트 방법
+파형 파일이 sim 디렉토리에 존재합니다.(co_wave.shm)
+tb는 수정 한 후 추후 업데이트 예정
+
+## 주요 파라미터 (defines_param.vh)
+- KX, KY: 커널 크기 (기본 3×3)
+- CO: 출력 채널 수
+- NUM_UNITS: 병렬 처리 유닛 수
+- VOLTAGE_WIDTH, WEIGHT_WIDTH, TIME_WIDTH, STATE_WIDTH: 데이터 비트폭
